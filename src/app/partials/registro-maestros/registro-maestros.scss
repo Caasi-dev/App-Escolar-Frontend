@@ -156,3 +156,10 @@ mat-form-field {
 .feedback-error {
   margin-left: 2.5rem;
 }
+
+.materias-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  width: 100%;
+  margin-bottom: 0.5rem;
+}

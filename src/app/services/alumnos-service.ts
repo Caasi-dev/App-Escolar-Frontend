@@ -134,11 +134,9 @@ export class alumnosService {
 
       if(!this.validatorService.required(data["confirmar_password"])){
         error["confirmar_password"] = this.errorService.required;
+      }else if(data["password"] !== data["confirmar_password"]){
+        error["confirmar_password"] = "Las contraseñas no coinciden";
       }
-    }
-
-    if(data["password"] !== data["confirmar_password"]){
-      error["confirmar_password"] = "Las contraseñas no coinciden";
     }
 
 
@@ -149,8 +147,7 @@ export class alumnosService {
   // Método para registrar un nuevo alumno en la base de datos
   // Creamos la función con la endpint de la API y el método POST para enviar los datos del administrador al backend
   public registrarAlumno(data: DatosAlumno): Observable <any> {
-  // Llamada al endpoint de la API directamente en el return para registrar un nuevo administrador
-    return this.http.post<any>(`${environment.url_api}/alumno/`, data, { headers: this.getAuthHeaders() });
+    return this.http.post<any>(`${environment.url_api}/alumnos/`, data, { headers: this.getAuthHeaders() });
   }
 
   // Método para obtener la lista de alumnos desde la base de datos

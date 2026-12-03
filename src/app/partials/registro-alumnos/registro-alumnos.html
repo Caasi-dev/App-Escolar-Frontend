@@ -102,11 +102,16 @@
         <mat-label>Fecha de nacimiento</mat-label>
         <input
           matInput
-          type="date"
+          [matDatepicker]="picker"
           [max]="maxDate"
-          [(ngModel)]="alumno.fecha_nacimiento"
-          placeholder="Escribe fecha de nacimiento"
+          [(ngModel)]="fechaVisual"
+          (focus)="picker.open()"
+          placeholder="DD/MM/AAAA"
+          (dateChange)="changeFecha($event)"
+          type="text"
         />
+        <mat-datepicker-toggle matSuffix [for]="picker"></mat-datepicker-toggle>
+        <mat-datepicker #picker></mat-datepicker>
       </mat-form-field>
       @if (errors.fecha_nacimiento) {
         <div class="invalid-feedback">{{ errors.fecha_nacimiento }}</div>
@@ -184,10 +189,10 @@
       }
 
       <div class="section-buttons">
-        <button class="btn btn-danger" (click)="regresar()">Cancelar</button>
+        <button class="btn btn-danger" type="button" (click)="regresar()">Cancelar</button>
 
         @if (!editar) {
-          <button class="btn btn-primary" type="submit" (click)="registrar()">Registrar</button>
+          <button class="btn btn-primary" type="submit" [disabled]="enviando" (click)="registrar()">Registrar</button>
         }
 
         @if (editar) {

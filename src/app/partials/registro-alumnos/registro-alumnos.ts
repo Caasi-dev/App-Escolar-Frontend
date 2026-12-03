@@ -1,16 +1,24 @@
 import { Component, inject, Input, OnInit } from '@angular/core';
-import { SHARED_IMPORTS } from '../../shared/shared.imports';
 import { Location } from '@angular/common';
+import { DateAdapter, MAT_DATE_LOCALE, provideNativeDateAdapter } from '@angular/material/core';
+import { MatDatepickerInputEvent } from '@angular/material/datepicker';
+import { SHARED_IMPORTS } from '../../shared/shared.imports';
 import { alumnosService } from '../../services/alumnos-service';
-//Importar la interfaz de datos del alumno
-import { DatosAlumno } from '../../interfaces/usuarios.interfaces';
+import { DatosAlumno, ErroresFormulario } from '../../interfaces/usuarios.interfaces';
 import { NotificationService } from '../../services/tools/notification-service';
-
+import { mensajeError } from '../../shared/mensaje-error';
+import { AdaptadorFechaEs, FORMATOS_FECHA_ES } from '../../shared/adaptador-fecha-es';
+import { formatearFecha, soloLetras } from '../../shared/utils-formulario';
 
 @Component({
   selector: 'app-registro-alumnos',
   imports: [
     ...SHARED_IMPORTS
+  ],
+  providers: [
+    provideNativeDateAdapter(FORMATOS_FECHA_ES),
+    { provide: DateAdapter, useClass: AdaptadorFechaEs },
+    { provide: MAT_DATE_LOCALE, useValue: 'es-MX' },
   ],
   templateUrl: './registro-alumnos.html',
   styleUrl: './registro-alumnos.scss',
@@ -26,12 +34,12 @@ export class RegistroAlumnos implements OnInit {
   //Inyectar el servicio de notificaciones para mostrar mensajes al usuario
   private notificationService = inject(NotificationService);
 
-
   //Declarar las variables para el formulario de registro
   public alumno: any = {};
-  public errors: any = {};
+  public errors: ErroresFormulario = {};
   public editar: boolean = false;
   public idUser: number = 0;
+  public enviando: boolean = false;
 
   //Variables para el campo de contraseña
   public hide_1: boolean = false;
@@ -39,15 +47,17 @@ export class RegistroAlumnos implements OnInit {
   public inputType_1: string = 'password';
   public inputType_2: string = 'password';
 
-  //Variable para verificar que la fecha de nacimiento no sea futura
-  public maxDate: string = new Date().toISOString().split('T')[0];
+  // Fecha que muestra el datepicker; el valor YYYY-MM-DD que espera el servicio se guarda en alumno.fecha_nacimiento
+  public fechaVisual: Date | null = null;
+  // La fecha de nacimiento no puede ser futura
+  public maxDate: Date = new Date();
 
-  constructor() { }
+  public soloLetras = soloLetras;
 
   ngOnInit(): void {
     //Si el rol es alumno, se inicializa el objeto alumno con los datos del usuario
     this.alumno = this.alumnosService.esquemaAlumno();
-    console.log('Datos del alumno:', this.alumno);
+    this.alumno.rol = this.rol || 'alumno';
   }
 
   public regresar(): void {
@@ -55,74 +65,43 @@ export class RegistroAlumnos implements OnInit {
   }
 
   public showPassword(): void {
-    if (this.inputType_1 === 'password') {
-      this.inputType_1 = 'text';
-      this.hide_1 = true;
-    } else {
-      this.inputType_1 = 'password';
-      this.hide_1 = false;
-    }
+    this.inputType_1 = this.hide_1 ? 'password' : 'text';
+    this.hide_1 = !this.hide_1;
   }
 
   public showPwdConfirmar(): void {
-    if (this.inputType_2 === 'password') {
-      this.inputType_2 = 'text';
-      this.hide_2 = true;
-    } else {
-      this.inputType_2 = 'password';
-      this.hide_2 = false;
-    }
+    this.inputType_2 = this.hide_2 ? 'password' : 'text';
+    this.hide_2 = !this.hide_2;
   }
 
-  public registrar(){
-    // Lógica para validar si el usuario alumno trae datos o no en los campos del formulario
-    this.errors = {};
+  // Se ejecuta al elegir una fecha en el calendario o al escribirla en el campo
+  public changeFecha(event: MatDatepickerInputEvent<Date>): void {
+    this.alumno.fecha_nacimiento = event.value ? formatearFecha(event.value) : '';
+  }
+
+  public registrar(): void {
     this.errors = this.alumnosService.validaralumno(this.alumno, this.editar);
 
-    console.log('Errores de validación:', this.errors);
-
-    // Si hay errores de validación, no se procede con el registro o actualización
+    // Si hay errores de validación, no se procede con el registro
     if (Object.keys(this.errors).length > 0) {
       return;
     }
 
-    //Validar que las contraseñas coincidan
-    if (this.alumno.password !== this.alumno.confirmar_password) {
-      this.errors['confirmar_password'] = 'Las contraseñas no coinciden';
-      this.notificationService.error('Las contraseñas no coinciden');
-      this.alumno.password = '';
-      this.alumno.confirmar_password = '';
-      return;
-    }
+    this.alumno.rol = this.rol || 'alumno';
 
-    //Lógica para registrar o actualizar los datos del alumno
-    this.alumnosService.registrarAlumno(this.alumno).subscribe(
-      (response) => {
-        //Dentro del response se puede obtener el mensaje de éxito o error del backend, así como los datos del alumno registrado
-        console.log('Respuesta del backend:', response);
+    this.enviando = true;
+    this.alumnosService.registrarAlumno(this.alumno).subscribe({
+      next: () => {
+        this.enviando = false;
         this.notificationService.success('Alumno registrado correctamente');
         this.regresar();
-      }, (error) => {
-        console.error('Error al registrar el alumno:', error);
-        this.notificationService.error('Error al registrar el alumno');
+      },
+      error: (error) => {
+        this.enviando = false;
+        this.notificationService.error(mensajeError(error, 'Error al registrar el alumno'));
       }
-    )
-
+    });
   }
 
-  public actualizar(){
-
-  }
-
-  public soloLetras(event: KeyboardEvent): void {
-    const charCode = event.key.charCodeAt(0);
-
-    if (
-      !(charCode >= 65 && charCode <= 90) &&
-      !(charCode >= 97 && charCode <= 122) &&
-      charCode !== 32
-    ) {
-      event.preventDefault();
-    }
-  }
+  public actualizar(): void {}
 }
