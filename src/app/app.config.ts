@@ -4,7 +4,6 @@ import { AuthService } from './services/auth-service';
 import { provideRouter } from '@angular/router';
 
 import { routes } from './app.routes';
-import { provideClientHydration, withEventReplay } from '@angular/platform-browser';
 //Dependencia para el HTTP Client, que nos permite hacer peticiones HTTP a un servidor
 import { provideHttpClient, withFetch, withInterceptors } from '@angular/common/http';
 //Interceptor que agrega el token de sesión a cada petición
@@ -21,7 +20,7 @@ export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
     provideZoneChangeDetection({ eventCoalescing: true }),
-    provideRouter(routes), provideClientHydration(withEventReplay()),
+    provideRouter(routes),
     // El interceptor agrega el token de sesión a cada petición
     provideHttpClient(withFetch(), withInterceptors([authInterceptor])),
     // Se valida el token antes de la primera navegación para que una cookie vieja no abra el home
