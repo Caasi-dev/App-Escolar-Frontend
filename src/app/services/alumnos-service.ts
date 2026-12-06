@@ -3,7 +3,8 @@ import { inject, Injectable } from '@angular/core';
 import { AuthService } from './auth-service';
 import { ErrorsService } from './tools/errors-service';
 import { ValidatorService } from './tools/validator-service';
-import { AlumnoApi, DatosAlumno } from '../interfaces/usuarios.interfaces';
+import { AlumnoApi, DatosAlumno, ErroresFormulario } from '../interfaces/usuarios.interfaces';
+import { formatearFecha, parsearFecha } from '../shared/utils-formulario';
 import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
 
@@ -28,8 +29,8 @@ export class alumnosService {
   //Método para definir el esquema de validación para los datos del alumno
   public esquemaAlumno(): DatosAlumno {
     return {
-      id: 0,
-      matricula: 0,
+      rol: '',
+      matricula: '',
       first_name: "",
       last_name: "",
       email: "",
@@ -44,10 +45,10 @@ export class alumnosService {
     };
   }
 
-  public validaralumno(data: DatosAlumno, editar: boolean){
+  public validaralumno(data: DatosAlumno, editar: boolean): ErroresFormulario {
 
     // Lógica de validación para los datos del alumno
-    const error: any = {};
+    const error: ErroresFormulario = {};
 
     //Validacios
     
@@ -89,13 +90,14 @@ export class alumnosService {
       error["fecha_nacimiento"] = this.errorService.betweenDate;
     }
     
+    const telefonoLimpio = String(data["telefono"] ?? "").replace(/[\s()-]/g, "");
     if(!this.validatorService.required(data["telefono"])){
       error["telefono"] = this.errorService.required;
-    } else if(!this.validatorService.numeric(data["telefono"])){
+    } else if(!this.validatorService.numeric(telefonoLimpio)){
       error["telefono"] = this.errorService.numeric;
-    }else if(!this.validatorService.min(data["telefono"], 10)){
+    }else if(!this.validatorService.min(telefonoLimpio, 10)){
       error["telefono"] = this.errorService.min(10);
-    }else if(!this.validatorService.max(data["telefono"], 10)){
+    }else if(!this.validatorService.max(telefonoLimpio, 10)){
       error["telefono"] = this.errorService.max(10);
     }
 
@@ -154,5 +156,42 @@ export class alumnosService {
   public obtenerListaAlumnos(): Observable<AlumnoApi[]> {
     // Llamada al endpoint de la API directamente en el return para obtener la lista de alumnos
     return this.http.get<AlumnoApi[]>(`${environment.url_api}/lista-alumnos/`, { headers: this.getAuthHeaders() });
+  }
+
+  // Obtiene un alumno por el id de su registro (GET /alumnos/?id=)
+  public obtenerAlumnoPorID(id: number): Observable<AlumnoApi> {
+    return this.http.get<AlumnoApi>(`${environment.url_api}/alumnos/`, { params: { id } });
+  }
+
+  // Convierte la respuesta del backend (datos del usuario anidados en "user") al modelo del formulario
+  public alumnoAFormulario(alumno: AlumnoApi): DatosAlumno {
+    const fecha = parsearFecha(alumno.fecha_nacimiento);
+    return {
+      id: alumno.id,
+      rol: 'alumno',
+      matricula: String(alumno.matricula ?? ''),
+      first_name: alumno.user.first_name,
+      last_name: alumno.user.last_name,
+      email: alumno.user.email,
+      password: '',
+      confirmar_password: '',
+      fecha_nacimiento: fecha ? formatearFecha(fecha) : (alumno.fecha_nacimiento ?? ''),
+      curp: alumno.curp,
+      rfc: alumno.rfc,
+      edad: alumno.edad,
+      telefono: alumno.telefono,
+      ocupacion: alumno.ocupacion
+    };
+  }
+
+  // Actualiza un alumno (PUT /alumnos/); el id del registro viaja en el cuerpo y la contraseña no se modifica
+  public actualizarAlumno(data: DatosAlumno): Observable<unknown> {
+    const { password, confirmar_password, ...datos } = data;
+    return this.http.put<unknown>(`${environment.url_api}/alumnos/`, datos);
+  }
+
+  // Elimina por completo al alumno (DELETE /alumnos/?id=)
+  public eliminarAlumno(id: number): Observable<unknown> {
+    return this.http.delete<unknown>(`${environment.url_api}/alumnos/`, { params: { id } });
   }
 }

@@ -4,11 +4,12 @@ import { DateAdapter, MAT_DATE_LOCALE, provideNativeDateAdapter } from '@angular
 import { MatDatepickerInputEvent } from '@angular/material/datepicker';
 import { SHARED_IMPORTS } from '../../shared/shared.imports';
 import { alumnosService } from '../../services/alumnos-service';
+import { AuthService } from '../../services/auth-service';
 import { DatosAlumno, ErroresFormulario } from '../../interfaces/usuarios.interfaces';
 import { NotificationService } from '../../services/tools/notification-service';
 import { mensajeError } from '../../shared/mensaje-error';
 import { AdaptadorFechaEs, FORMATOS_FECHA_ES } from '../../shared/adaptador-fecha-es';
-import { formatearFecha, soloLetras } from '../../shared/utils-formulario';
+import { formatearFecha, parsearFecha, soloLetras } from '../../shared/utils-formulario';
 
 @Component({
   selector: 'app-registro-alumnos',
@@ -25,21 +26,24 @@ import { formatearFecha, soloLetras } from '../../shared/utils-formulario';
 })
 export class RegistroAlumnos implements OnInit {
   @Input() rol: string = '';
-  @Input() datos_user: DatosAlumno = {} as DatosAlumno;
+  // Modo edición: el formulario se llena con los datos del alumno con id "idUser"
+  @Input() editar: boolean = false;
+  @Input() idUser: number = 0;
 
   //Inyectar el servicio Location para poder regresar a la página anterior
   private location = inject(Location);
   //Inyectar el servicio de alumnos para poder registrar y actualizar los datos del alumno
   private alumnosService = inject(alumnosService);
+  private authService = inject(AuthService);
   //Inyectar el servicio de notificaciones para mostrar mensajes al usuario
   private notificationService = inject(NotificationService);
 
   //Declarar las variables para el formulario de registro
-  public alumno: any = {};
+  public alumno: DatosAlumno = this.alumnosService.esquemaAlumno();
   public errors: ErroresFormulario = {};
-  public editar: boolean = false;
-  public idUser: number = 0;
+  // Evita envíos duplicados y deshabilita el formulario mientras se cargan los datos
   public enviando: boolean = false;
+  public cargando: boolean = false;
 
   //Variables para el campo de contraseña
   public hide_1: boolean = false;
@@ -55,9 +59,11 @@ export class RegistroAlumnos implements OnInit {
   public soloLetras = soloLetras;
 
   ngOnInit(): void {
-    //Si el rol es alumno, se inicializa el objeto alumno con los datos del usuario
-    this.alumno = this.alumnosService.esquemaAlumno();
     this.alumno.rol = this.rol || 'alumno';
+
+    if (this.editar) {
+      this.cargarAlumno();
+    }
   }
 
   public regresar(): void {
@@ -80,7 +86,7 @@ export class RegistroAlumnos implements OnInit {
   }
 
   public registrar(): void {
-    this.errors = this.alumnosService.validaralumno(this.alumno, this.editar);
+    this.errors = this.alumnosService.validaralumno(this.alumno, false);
 
     // Si hay errores de validación, no se procede con el registro
     if (Object.keys(this.errors).length > 0) {
@@ -103,5 +109,53 @@ export class RegistroAlumnos implements OnInit {
     });
   }
 
-  public actualizar(): void {}
+  public actualizar(): void {
+    this.errors = this.alumnosService.validaralumno(this.alumno, true);
+
+    if (Object.keys(this.errors).length > 0) {
+      return;
+    }
+
+    this.enviando = true;
+    this.alumnosService.actualizarAlumno(this.alumno).subscribe({
+      next: () => {
+        this.enviando = false;
+        // Si el alumno editó su propio perfil, se refresca el nombre mostrado en la sesión
+        if (this.alumno.email === this.authService.getUserEmail()) {
+          this.authService.actualizarNombreSesion(this.alumno.first_name, this.alumno.last_name);
+        }
+        this.notificationService.success('Alumno actualizado correctamente');
+        this.regresar();
+      },
+      error: (error) => {
+        this.enviando = false;
+        this.notificationService.error(mensajeError(error, 'Error al actualizar el alumno'));
+      }
+    });
+  }
+
+  // Obtiene los datos del alumno por su id y los muestra en el formulario
+  private cargarAlumno(): void {
+    this.cargando = true;
+    this.alumnosService.obtenerAlumnoPorID(this.idUser).subscribe({
+      next: (response) => {
+        this.cargando = false;
+
+        // Un alumno solo puede editar su propio registro; el backend debe validarlo también
+        if (this.authService.isStudent() && response.user.id !== Number(this.authService.getUserId())) {
+          this.notificationService.error('No tienes permisos para editar este alumno');
+          this.regresar();
+          return;
+        }
+
+        this.alumno = this.alumnosService.alumnoAFormulario(response);
+        this.fechaVisual = parsearFecha(response.fecha_nacimiento);
+      },
+      error: (error) => {
+        this.cargando = false;
+        this.notificationService.error(mensajeError(error, 'No se pudieron obtener los datos del alumno'));
+        this.regresar();
+      }
+    });
+  }
 }
