@@ -1,0 +1,19 @@
+name: CI App Escolar Frontend
+
+on:
+  push:
+    branches: [master, development_Isaac, stg]
+  pull_request:
+    branches: [stg, production]
+
+jobs:
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24.12.0"
+          cache: "npm"
+      - name: Instalar dependencias y compilar Angular 20
+        run: npm ci && npx ng build --configuration production
