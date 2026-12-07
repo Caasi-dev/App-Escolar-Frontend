@@ -136,13 +136,13 @@
       }
 
       <mat-form-field class="mat-input mat-hint-margin" appearance="outline">
-        <mat-label>RFC</mat-label>
+        <mat-label>RFC (opcional)</mat-label>
         <input
           matInput
           minlength="12"
           maxlength="13"
           [(ngModel)]="alumno.rfc"
-          placeholder="Escribe RFC"
+          placeholder="Escribe RFC (opcional)"
           style="text-transform: uppercase"
         />
         <mat-hint align="end">{{ alumno.rfc.length || 0 }}/13</mat-hint>

@@ -136,19 +136,6 @@ export class RegistroMaestros implements OnInit {
     });
   }
 
-  // Agrega o quita una materia de la lista seleccionada
-  public checkboxChange(event: { checked: boolean }, materia: string): void {
-    if (event.checked) {
-      this.maestro.materias_array.push(materia);
-    } else {
-      this.maestro.materias_array = this.maestro.materias_array.filter((m: string) => m !== materia);
-    }
-  }
-
-  public revisarSeleccion(materia: string): boolean {
-    return this.maestro.materias_array?.includes(materia) ?? false;
-  }
-
   public soloLetras = soloLetras;
 
   // Obtiene los datos del maestro por su id y los muestra en el formulario

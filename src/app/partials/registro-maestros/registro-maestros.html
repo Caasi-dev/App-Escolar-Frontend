@@ -176,21 +176,14 @@
         <div class="invalid-feedback">{{ errors.area_investigacion }}</div>
       }
 
-      <div class="row mt-3 mb-2">
-        <div class="form-group col-12">
-          <label class="title-user">Materias que imparte</label>
-        </div>
-      </div>
-      <div class="materias-grid">
-        @for (materia of materias; track materia) {
-          <mat-checkbox
-            [checked]="revisarSeleccion(materia)"
-            (change)="checkboxChange($event, materia)"
-          >
-            {{ materia }}
-          </mat-checkbox>
-        }
-      </div>
+      <mat-form-field class="mat-input" appearance="outline">
+        <mat-label>Materias que imparte</mat-label>
+        <mat-select [(ngModel)]="maestro.materias_array" name="materias_array" multiple>
+          @for (materia of materias; track materia) {
+            <mat-option [value]="materia">{{ materia }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
       @if (errors.materias_array) {
         <div class="invalid-feedback">{{ errors.materias_array }}</div>
       }

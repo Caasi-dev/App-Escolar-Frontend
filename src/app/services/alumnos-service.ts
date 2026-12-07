@@ -109,12 +109,12 @@ export class alumnosService {
       error["curp"] = this.errorService.max(18);
     }
 
-    if(!this.validatorService.required(data["rfc"])){
-      error["rfc"] = this.errorService.required;
-    }else if(!this.validatorService.min(data["rfc"], 12)){
-      error["rfc"] = this.errorService.min(12);
-    }else if(!this.validatorService.max(data["rfc"], 13)){
-      error["rfc"] = this.errorService.max(13);
+    if (this.validatorService.required(data["rfc"])) {
+      if (!this.validatorService.min(data["rfc"], 12)) {
+        error["rfc"] = this.errorService.min(12);
+      } else if (!this.validatorService.max(data["rfc"], 13)) {
+        error["rfc"] = this.errorService.max(13);
+      }
     }
 
     if(!this.validatorService.required(data["edad"])){
@@ -177,7 +177,7 @@ export class alumnosService {
       confirmar_password: '',
       fecha_nacimiento: fecha ? formatearFecha(fecha) : (alumno.fecha_nacimiento ?? ''),
       curp: alumno.curp,
-      rfc: alumno.rfc,
+      rfc: alumno.rfc ?? '',
       edad: alumno.edad,
       telefono: alumno.telefono,
       ocupacion: alumno.ocupacion
